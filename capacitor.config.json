@@ -1,0 +1,6 @@
+{
+  "appId": "com.agus.aiselfiepro",
+  "appName": "AI Selfie Prompt PRO",
+  "webDir": "www",
+  "android": { "allowMixedContent": true }
+}

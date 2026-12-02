@@ -1,0 +1,1693 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>AI Image & Selfie Prompt Generator PRO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: { extend: { fontFamily: { sans: ['Inter', 'sans-serif'] } } }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #07080f;
+            color: #f8fafc;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .gemini-hero-glow {
+            background: radial-gradient(ellipse at 50% -10%, rgba(59, 130, 246, 0.35), rgba(139, 92, 246, 0.16) 45%, transparent 75%);
+        }
+        .pro-gradient-border { background: linear-gradient(135deg, #3b82f6, #8b5cf6, #ec4899); }
+        .glass-dark {
+            background: rgba(16, 18, 30, 0.92);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        @keyframes spinFast { to { transform: rotate(360deg); } }
+        .animate-spin-fast { animation: spinFast 0.8s linear infinite; }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-blue-500 selection:text-white pb-24">
+
+    <!-- Global Runtime Error Banner -->
+    <div id="globalRuntimeErrorBanner" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-xl rounded-2xl bg-red-950/95 border border-red-500 p-3.5 shadow-2xl text-xs text-red-100">
+        <div class="flex items-start justify-between gap-2">
+            <div>
+                <div class="font-extrabold text-red-300">⚠️ Terjadi Kesalahan Sistem</div>
+                <div id="globalRuntimeErrorText" class="mt-1 break-words text-[11px] text-red-200"></div>
+            </div>
+            <button type="button" onclick="document.getElementById('globalRuntimeErrorBanner').classList.add('hidden')" class="px-2 py-1 rounded-lg bg-red-800/60 text-white font-bold">✕</button>
+        </div>
+    </div>
+
+    <div class="fixed inset-0 gemini-hero-glow pointer-events-none z-0"></div>
+
+    <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col items-center gap-2 w-[92%] max-w-md pointer-events-none"></div>
+
+    <!-- API Key Setup Modal -->
+    <div id="apiKeyModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="w-full max-w-md rounded-3xl bg-[#111322] border border-white/15 p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-extrabold text-white flex items-center gap-2"><span>🔑</span> Pengaturan Gemini API Key</h3>
+                <button type="button" onclick="toggleApiKeyModal(false)" class="p-1.5 rounded-xl bg-white/5 hover:bg-white/10 text-slate-400 hover:text-white">✕</button>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed mb-4">
+                Masukkan API Key dari <strong>Google AI Studio</strong> agar fitur Ekstrak Formula & Generate Gambar berjalan penuh.
+            </p>
+            <input type="password" id="customApiKeyInput" placeholder="Tempel AIzaSy... di sini" class="w-full rounded-xl bg-black/60 border border-white/20 focus:border-blue-500 px-3.5 py-3 text-sm text-white placeholder:text-slate-500 mb-4 outline-none">
+            <div class="flex gap-2.5">
+                <button type="button" onclick="clearCustomApiKey()" class="px-4 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-xs font-bold text-red-300">Hapus Key</button>
+                <button type="button" onclick="saveCustomApiKey()" class="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-extrabold text-white shadow-lg">Simpan API Key</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 pt-5">
+
+        <header class="mb-6">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 border border-white/10 text-[11px] font-bold text-blue-300">
+                    <span>✦</span> GEMINI + NANO BANANA
+                </span>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="applyRandomPresetIdea()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-[11px] font-extrabold text-amber-300 transition active:scale-95">
+                        <span>🎲</span> Acak Ide
+                    </button>
+                    <button type="button" onclick="toggleApiKeyModal(true)" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/15 text-[11px] font-bold text-slate-200 transition">
+                        <span id="apiKeyDot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+                        <span id="apiKeyLabel">API Ready</span>
+                    </button>
+                </div>
+            </div>
+
+            <div class="max-w-3xl mx-auto rounded-3xl glass-dark p-5 sm:p-6 shadow-2xl text-center">
+                <div class="inline-flex items-center justify-center w-10 h-10 rounded-2xl pro-gradient-border p-[1.5px] mb-2.5 shadow-lg shadow-blue-500/20">
+                    <div class="w-full h-full bg-[#0b0d18] rounded-[14px] flex items-center justify-center text-xs font-black text-blue-300">PRO</div>
+                </div>
+                <h1 class="text-lg sm:text-2xl font-black tracking-tight text-white">
+                    Realistic iPhone Selfie & AI Prompt Generator <span class="text-blue-400">[PRO]</span>
+                </h1>
+                <p class="text-xs text-slate-300 mt-1.5 leading-relaxed">
+                    Instruction: <span class="text-blue-300 font-bold">"Keep Look"</span> untuk menjaga wajah & outfit foto referensi • <span class="text-purple-300 font-bold">"Keep Face"</span> untuk wajah saja • <span class="text-slate-200 font-bold">"Blank"</span> untuk gaya bebas.
+                </p>
+            </div>
+        </header>
+
+        <main class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+
+            <div class="lg:col-span-7 space-y-5">
+
+                <!-- CARD 1 -->
+                <section class="rounded-3xl glass-dark p-4 sm:p-5 shadow-xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2 pb-3.5 border-b border-white/10">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-lg">📸</span>
+                            <div>
+                                <h2 class="text-sm sm:text-base font-extrabold text-white">Image Reference & Mode Selfie</h2>
+                                <p class="text-[11px] text-slate-400">Unggah foto untuk mengekstrak 8 formula & Image-to-Foto</p>
+                            </div>
+                        </div>
+                        <label class="inline-flex items-center gap-2 cursor-pointer bg-white/5 px-3 py-1.5 rounded-full border border-white/10 select-none">
+                            <span class="text-[11px] font-bold text-slate-200">iPhone Selfie [PRO]</span>
+                            <input type="checkbox" id="selfieToggle" checked onchange="onSettingsChange()" class="sr-only peer">
+                            <div class="relative w-9 h-5 bg-slate-700 rounded-full peer peer-checked:bg-blue-600 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:after:translate-x-4"></div>
+                        </label>
+                    </div>
+
+                    <div class="mt-4 grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+                        <div class="sm:col-span-5">
+                            <input type="file" id="refFileInput" accept="image/*" class="hidden" onchange="handleReferenceUpload(event)">
+
+                            <div id="dropzoneBox" onclick="document.getElementById('refFileInput').click()" class="cursor-pointer rounded-2xl border-2 border-dashed border-white/20 hover:border-blue-400 bg-black/40 hover:bg-blue-950/20 p-4 min-h-[175px] flex flex-col items-center justify-center text-center transition active:scale-[0.98]">
+                                <div class="w-11 h-11 rounded-2xl bg-blue-500/15 text-blue-400 flex items-center justify-center text-xl mb-2">➕</div>
+                                <span class="text-xs font-extrabold text-white">Unggah Image Reference</span>
+                                <span class="text-[10px] text-slate-400 mt-1">Klik / pilih foto dari galeri</span>
+                            </div>
+
+                            <div id="previewBox" class="hidden relative rounded-2xl overflow-hidden border border-white/20 bg-black min-h-[175px] max-h-[210px] flex items-center justify-center">
+                                <img id="previewImg" src="" alt="Referensi" class="w-full h-48 object-cover">
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/45 p-2.5 flex flex-col justify-between">
+                                    <div class="flex items-center justify-between">
+                                        <span id="activeModeTag" class="px-2 py-0.5 rounded-md bg-blue-600 text-[10px] font-extrabold text-white">Keep Look</span>
+                                        <button type="button" onclick="clearReferenceImage()" class="w-7 h-7 rounded-lg bg-red-600/90 hover:bg-red-500 text-white text-xs font-bold flex items-center justify-center shadow" title="Hapus Foto">✕</button>
+                                    </div>
+                                    <button type="button" onclick="document.getElementById('refFileInput').click()" class="w-full py-1.5 rounded-lg bg-white/20 hover:bg-white/30 backdrop-blur-md text-[11px] font-bold text-white">Ganti Foto</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="sm:col-span-7 space-y-3">
+                            <div>
+                                <span class="block text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">Instruksi Foto Referensi:</span>
+                                <div class="grid grid-cols-3 gap-2">
+                                    <button type="button" id="modeKeepLook" onclick="selectRefMode('Keep Look')" class="p-2.5 rounded-2xl border-2 border-blue-500 bg-blue-500/20 text-left transition">
+                                        <div class="text-xs font-extrabold text-white">Keep Look</div>
+                                        <div class="text-[10px] text-blue-200 leading-tight mt-0.5">Wajah & outfit asli</div>
+                                    </button>
+                                    <button type="button" id="modeKeepFace" onclick="selectRefMode('Keep Face')" class="p-2.5 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 text-left transition">
+                                        <div class="text-xs font-extrabold text-slate-200">Keep Face</div>
+                                        <div class="text-[10px] text-slate-400 leading-tight mt-0.5">Wajah asli, baju baru</div>
+                                    </button>
+                                    <button type="button" id="modeBlank" onclick="selectRefMode('Blank')" class="p-2.5 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 text-left transition">
+                                        <div class="text-xs font-extrabold text-slate-200">Blank</div>
+                                        <div class="text-[10px] text-slate-400 leading-tight mt-0.5">Bebas / inspirasi</div>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <button type="button" id="btnExtract" onclick="extractFormulaFromPhoto()" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-extrabold text-xs sm:text-sm shadow-lg shadow-blue-950/50 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                                <span id="extractSpinner" class="hidden w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin-fast"></span>
+                                <span id="btnExtractLabel">✨ Ekstrak 8 Formula Otomatis dari Foto Referensi</span>
+                            </button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- CARD 2 -->
+                <section class="rounded-3xl glass-dark p-4 sm:p-5 shadow-xl">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+                        <div>
+                            <h2 class="text-base sm:text-lg font-black text-white tracking-tight">FORMULA PROMPT (8 ELEMEN)</h2>
+                            <p class="text-[11px] text-slate-400">Isi manual, pilih preset cepat, atau ekstrak otomatis dari foto</p>
+                        </div>
+                        <button type="button" onclick="resetFormulaFields()" class="px-3 py-1.5 rounded-xl bg-white/5 hover:bg-red-500/20 border border-white/10 text-xs font-bold text-slate-300 hover:text-red-300 transition">Reset Formula</button>
+                    </div>
+
+                    <div id="formulaCardsContainer" class="space-y-3"></div>
+
+                    <div class="mt-3 p-3.5 sm:p-4 rounded-2xl bg-white text-slate-900 shadow-md border border-slate-200">
+                        <div class="flex items-center justify-between gap-2 mb-2.5">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center text-lg shrink-0">📱</div>
+                                <div>
+                                    <div class="text-sm sm:text-base font-black text-slate-900 leading-tight">Aspect Ratio</div>
+                                    <div class="text-[11px] font-semibold text-slate-500">Rasio ukuran frame foto</div>
+                                </div>
+                            </div>
+                            <span id="aspectRatioDisplay" class="px-3 py-1 rounded-xl bg-slate-900 text-white font-black text-xs">9:16</span>
+                        </div>
+
+                        <div class="grid grid-cols-4 gap-2">
+                            <button type="button" onclick="selectAspectRatio('9:16')" id="ratioBtn_9:16" class="ratio-btn py-2.5 rounded-xl border-2 border-blue-600 bg-blue-600 text-white font-extrabold text-xs transition">9:16 Story</button>
+                            <button type="button" onclick="selectAspectRatio('1:1')" id="ratioBtn_1:1" class="ratio-btn py-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs transition">1:1 Square</button>
+                            <button type="button" onclick="selectAspectRatio('4:5')" id="ratioBtn_4:5" class="ratio-btn py-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs transition">4:5 Feed</button>
+                            <button type="button" onclick="selectAspectRatio('16:9')" id="ratioBtn_16:9" class="ratio-btn py-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs transition">16:9 Wide</button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- RIGHT COLUMN -->
+            <div class="lg:col-span-5 space-y-5 lg:sticky lg:top-4">
+
+                <!-- LANGKAH 1 -->
+                <section class="rounded-3xl glass-dark p-4 sm:p-5 shadow-2xl border border-blue-500/25">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-blue-400">Langkah 1</span>
+                            <h2 class="text-base font-black text-white">Prompt Hasil Formula</h2>
+                        </div>
+                        <span id="charCounterBadge" class="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-[11px] font-bold text-slate-300">0 karakter</span>
+                    </div>
+
+                    <textarea id="promptTextarea" rows="5" oninput="onManualPromptEdit()" placeholder="Prompt otomatis terakit di sini..." class="w-full rounded-2xl bg-black/60 border border-white/15 focus:border-blue-500 p-3.5 text-xs sm:text-sm text-slate-100 leading-relaxed outline-none resize-y"></textarea>
+
+                    <div class="grid grid-cols-2 gap-2.5 mt-3">
+                        <button type="button" id="btnEnhancePrompt" onclick="enhancePromptWithAI()" class="py-2.5 px-3 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/45 border border-indigo-500/40 text-indigo-200 font-extrabold text-xs flex items-center justify-center gap-1.5 transition active:scale-95">
+                            <span id="enhanceSpinner" class="hidden w-3.5 h-3.5 border-2 border-indigo-300/30 border-t-indigo-200 rounded-full animate-spin-fast"></span>
+                            <span id="btnEnhanceLabel">🪄 Sempurnakan AI</span>
+                        </button>
+                        <button type="button" id="btnCopyPrompt" onclick="copyFinalPrompt()" class="py-2.5 px-3 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-lg transition active:scale-95">
+                            <span id="btnCopyLabel">📋 Salin Prompt</span>
+                        </button>
+                    </div>
+                </section>
+
+                <!-- LANGKAH 2 -->
+                <section class="rounded-3xl glass-dark p-4 sm:p-5 shadow-2xl border border-emerald-500/25">
+                    <div class="flex items-start justify-between gap-2 mb-3">
+                        <div>
+                            <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-400">Langkah 2</span>
+                            <h2 class="text-base font-black text-white">Generate Gambar Studio</h2>
+                            <p class="text-[11px] text-slate-400">Ubah foto referensi (Image-to-Foto) atau buat baru dari teks</p>
+                        </div>
+                        <span id="genModeBadge" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-extrabold text-emerald-300 shrink-0">Image-to-Foto</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-black/50 border border-white/10 mb-3.5">
+                        <button type="button" id="btnModeImg2Img" onclick="setGenerationMode('img2img')" class="py-2.5 px-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow transition">
+                            <span>🖼️</span><span>Image-to-Foto</span>
+                        </button>
+                        <button type="button" id="btnModeTxt2Img" onclick="setGenerationMode('txt2img')" class="py-2.5 px-2.5 rounded-xl text-slate-300 hover:text-white font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition">
+                            <span>✍️</span><span>Text-to-Image</span>
+                        </button>
+                    </div>
+
+                    <div class="mb-4 space-y-3">
+
+                        <!-- 1. SUBJEK WAJAH -->
+                        <div class="p-3.5 rounded-2xl bg-[#0d101d] border border-white/10 space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <div class="text-[11px] font-black uppercase tracking-wider text-slate-200">UPLOAD FOTO YANG DIPAKAI</div>
+                                    <div class="text-[10px] text-slate-400">Terpisah dari Reference Engine</div>
+                                </div>
+                                <span id="subjectCountBadge" class="text-[10px] font-bold text-emerald-400 text-right">Subjek wajah dipertahankan (0/3)</span>
+                            </div>
+
+                            <input type="file" id="subjectFilesInput" accept="image/*" multiple class="hidden" onchange="handleSubjectFacesUpload(event)">
+
+                            <div onclick="document.getElementById('subjectFilesInput').click()" class="cursor-pointer rounded-2xl border-2 border-dashed border-white/15 hover:border-blue-400/60 bg-white/[0.03] hover:bg-white/[0.06] p-3 flex items-center gap-3 transition active:scale-[0.99]">
+                                <div class="w-11 h-11 rounded-xl bg-blue-500/15 border border-blue-500/30 text-blue-300 flex items-center justify-center text-lg shrink-0">👤+</div>
+                                <div class="min-w-0 flex-1">
+                                    <div class="text-xs font-extrabold text-white">Pilih 1–3 Foto Subjek (Wajah/Orang)</div>
+                                    <div class="text-[10px] text-slate-400 truncate">Klik untuk menambah foto wajah (Maks. 3 foto)</div>
+                                </div>
+                            </div>
+
+                            <div id="subjectFacesPreviewGrid" class="hidden grid grid-cols-3 gap-2 pt-1"></div>
+                        </div>
+
+                        <!-- 2. KUNCI WAJAH -->
+                        <div class="p-3.5 rounded-2xl bg-[#0d101d] border border-white/10 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-400 flex items-center justify-center text-base shrink-0">🛡️</div>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-black uppercase tracking-wide text-white">KUNCI WAJAH KETAT</div>
+                                    <div class="text-[10px] text-slate-400 leading-snug">Cegah pertukaran wajah & tanpa beautify</div>
+                                </div>
+                            </div>
+                            <label class="inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="strictFaceLockToggle" checked onchange="onAdvancedControlsChange()" class="sr-only peer">
+                                <div class="relative w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-emerald-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                            </label>
+                        </div>
+
+                        <!-- 3. HAPUS KACAMATA HITAM -->
+                        <div class="p-3.5 rounded-2xl bg-[#0d101d] border border-white/10 flex items-center justify-between gap-3">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <div class="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-400 flex items-center justify-center text-base shrink-0">👁️</div>
+                                <div class="min-w-0">
+                                    <div class="text-xs font-black uppercase tracking-wide text-white">HAPUS KACAMATA HITAM (TAMPILKAN MATA JELAS)</div>
+                                    <div class="text-[10px] text-slate-400 leading-snug">Pertahankan kacamata bening bingkai hitam jika ada</div>
+                                </div>
+                            </div>
+                            <label class="inline-flex items-center cursor-pointer shrink-0">
+                                <input type="checkbox" id="removeSunglassesToggle" checked onchange="onAdvancedControlsChange()" class="sr-only peer">
+                                <div class="relative w-11 h-6 bg-slate-700 rounded-full peer peer-checked:bg-amber-500 after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:after:translate-x-5"></div>
+                            </label>
+                        </div>
+
+                        <!-- 4. STYLE LOCK -->
+                        <div class="p-3.5 rounded-2xl bg-[#0d101d] border border-white/10 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-indigo-400 text-base">🎯</span>
+                                    <span class="text-xs font-black uppercase tracking-wider text-white">STYLE LOCK</span>
+                                </div>
+                                <button type="button" id="btnAnalyzeStyle" onclick="analyzePhotoStyle()" class="px-3 py-1.5 rounded-xl bg-indigo-600/30 hover:bg-indigo-600/50 border border-indigo-500/50 text-[10px] font-black uppercase tracking-wider text-indigo-200 flex items-center gap-1.5 transition active:scale-95">
+                                    <span id="styleSpinner" class="hidden w-3 h-3 border-2 border-indigo-300/30 border-t-indigo-200 rounded-full animate-spin-fast"></span>
+                                    <span>◎ ANALISIS GAYA</span>
+                                </button>
+                            </div>
+
+                            <textarea id="styleLockTextarea" rows="2" oninput="onAdvancedControlsChange()" placeholder="Analisis color grading, kontras, grain, lensa & pencahayaan dari foto..." class="w-full rounded-xl bg-black/60 border border-white/15 focus:border-indigo-500 p-2.5 text-[11px] text-slate-200 placeholder:text-slate-500 outline-none resize-y"></textarea>
+
+                            <div class="flex items-center justify-between gap-2 pt-0.5">
+                                <span class="text-[11px] font-bold text-slate-400">Kekuatan Gaya</span>
+                                <div class="flex items-center gap-1">
+                                    <button type="button" onclick="setStyleStrength('LOW')" id="styleStr_LOW" class="px-2 py-0.5 rounded-md bg-white/5 text-[10px] font-extrabold text-slate-400 hover:text-white transition">LOW</button>
+                                    <button type="button" onclick="setStyleStrength('MEDIUM')" id="styleStr_MEDIUM" class="px-2.5 py-0.5 rounded-md bg-indigo-600/40 border border-indigo-500/60 text-[10px] font-black text-indigo-200 transition">MEDIUM</button>
+                                    <button type="button" onclick="setStyleStrength('HIGH')" id="styleStr_HIGH" class="px-2 py-0.5 rounded-md bg-white/5 text-[10px] font-extrabold text-slate-400 hover:text-white transition">HIGH</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 5. AI EXTRACTORS -->
+                        <div class="p-3.5 rounded-2xl bg-[#0d101d] border border-white/10 space-y-3">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-cyan-400 text-sm">✦</span>
+                                    <span class="text-xs font-black uppercase tracking-wider text-slate-200">AI EXTRACTORS</span>
+                                </div>
+                                <span class="text-[10px] text-slate-400">Ekstrak aset dari foto referensi</span>
+                            </div>
+
+                            <div class="grid grid-cols-3 gap-2">
+                                <button type="button" id="extBtn_OUTFIT" onclick="runAiExtractor('OUTFIT')" class="p-3 rounded-2xl bg-purple-950/35 hover:bg-purple-900/45 border border-purple-500/35 flex flex-col items-center justify-center gap-1.5 transition active:scale-95">
+                                    <span class="text-purple-300 text-base">✂️</span>
+                                    <span class="text-[10px] font-black tracking-wider text-purple-200">OUTFIT</span>
+                                </button>
+                                <button type="button" id="extBtn_BACKGROUND" onclick="runAiExtractor('BACKGROUND')" class="p-3 rounded-2xl bg-cyan-950/35 hover:bg-cyan-900/45 border border-cyan-500/45 flex flex-col items-center justify-center gap-1.5 transition active:scale-95">
+                                    <span class="text-cyan-300 text-base">🖼️</span>
+                                    <span class="text-[10px] font-black tracking-wider text-cyan-200">BACKGROUND</span>
+                                </button>
+                                <button type="button" id="extBtn_DESIGN" onclick="runAiExtractor('DESIGN')" class="p-3 rounded-2xl bg-amber-950/35 hover:bg-amber-900/45 border border-amber-500/35 flex flex-col items-center justify-center gap-1.5 transition active:scale-95">
+                                    <span class="text-amber-300 text-base">✒️</span>
+                                    <span class="text-[10px] font-black tracking-wider text-amber-200">DESIGN</span>
+                                </button>
+                            </div>
+
+                            <div id="extractorLoadingBox" class="hidden py-4 px-3 rounded-2xl bg-black/50 border border-white/10 flex items-center justify-center gap-2.5 text-xs font-bold text-cyan-200">
+                                <span class="w-4 h-4 border-2 border-cyan-400/30 border-t-cyan-300 rounded-full animate-spin-fast"></span>
+                                <span id="extractorLoadingText">Mengekstrak Clean Background...</span>
+                            </div>
+
+                            <div id="extractorResultCard" class="hidden p-3 rounded-2xl bg-black/60 border border-white/15 space-y-2.5">
+                                <div class="flex items-center justify-between gap-2">
+                                    <span id="extractorBadgeTitle" class="px-2.5 py-1 rounded-lg bg-cyan-500/20 border border-cyan-500/40 text-[10px] font-black uppercase tracking-wider text-cyan-300">CLEAN BACKGROUND</span>
+                                    <button type="button" onclick="closeExtractorCard()" class="w-6 h-6 rounded-lg bg-white/10 hover:bg-red-500/30 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center">✕</button>
+                                </div>
+
+                                <button type="button" id="btnApplyExtractedAsset" onclick="applyExtractedAssetToWorkflow()" class="w-full py-2.5 px-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-[11px] uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg transition active:scale-95">
+                                    <span>⊙</span><span id="btnApplyExtractedLabel">PAKAI SEBAGAI BACKGROUND</span>
+                                </button>
+
+                                <div class="grid grid-cols-2 gap-2">
+                                    <button type="button" onclick="downloadExtractedAsset()" class="py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 font-extrabold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition"><span>⬇️</span> DOWNLOAD</button>
+                                    <button type="button" onclick="shareOrSaveExtractedAsset()" class="py-2 px-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/15 text-slate-200 font-extrabold text-[10px] uppercase tracking-wider flex items-center justify-center gap-1.5 transition"><span>🔗</span> BAGIKAN/SIMPAN</button>
+                                </div>
+
+                                <div class="rounded-xl overflow-hidden bg-black border border-white/10 flex items-center justify-center">
+                                    <img id="extractedAssetImg" src="" alt="Hasil Ekstrak" class="w-full max-h-56 object-contain">
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <!-- Image-to-Foto Control Box -->
+                    <div id="img2imgControlBox" class="mb-3.5 p-3 rounded-2xl bg-white/5 border border-white/10 space-y-3">
+                        <div class="flex items-center gap-3">
+                            <div onclick="document.getElementById('refFileInput').click()" class="cursor-pointer w-16 h-16 rounded-xl overflow-hidden bg-black/60 border border-dashed border-emerald-400/50 hover:border-emerald-400 flex items-center justify-center shrink-0">
+                                <img id="genInputThumb" src="" alt="Input Foto" class="hidden w-full h-full object-cover">
+                                <div id="genInputEmpty" class="text-center p-1">
+                                    <span class="block text-base leading-none">📷</span>
+                                    <span class="block text-[9px] font-bold text-emerald-300 mt-1">Pilih Foto</span>
+                                </div>
+                            </div>
+
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-1">
+                                    <span id="genInputStatusTitle" class="text-xs font-extrabold text-white truncate">Belum Ada Foto Sumber</span>
+                                    <button type="button" onclick="document.getElementById('refFileInput').click()" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/40 text-[10px] font-extrabold text-emerald-300 shrink-0">+ Unggah</button>
+                                </div>
+                                <p id="genInputStatusDesc" class="text-[10px] text-slate-400 mt-0.5 leading-snug">Unggah foto referensi untuk diubah menjadi foto baru sesuai prompt & formula.</p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="flex items-center justify-between mb-1.5">
+                                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Instruksi Kemiripan:</span>
+                                <span id="genStrengthLabel" class="text-[10px] font-extrabold text-blue-300">Keep Look (Wajah & Outfit)</span>
+                            </div>
+                            <div class="grid grid-cols-3 gap-1.5">
+                                <button type="button" onclick="selectRefMode('Keep Look')" id="genPillKeepLook" class="py-1.5 px-2 rounded-xl border border-blue-500 bg-blue-500/25 text-[10px] font-extrabold text-white text-center transition">Keep Look</button>
+                                <button type="button" onclick="selectRefMode('Keep Face')" id="genPillKeepFace" class="py-1.5 px-2 rounded-xl border border-white/10 bg-black/30 text-[10px] font-bold text-slate-300 hover:text-white text-center transition">Keep Face</button>
+                                <button type="button" onclick="selectRefMode('Blank')" id="genPillBlank" class="py-1.5 px-2 rounded-xl border border-white/10 bg-black/30 text-[10px] font-bold text-slate-300 hover:text-white text-center transition">Style / Bebas</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <button type="button" id="btnGenImage" onclick="generateImageNow()" class="w-full py-3.5 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500 hover:from-emerald-400 hover:to-cyan-400 text-slate-950 font-black text-xs sm:text-sm shadow-xl shadow-emerald-950/50 flex items-center justify-center gap-2 transition active:scale-[0.98]">
+                        <span id="genImgSpinner" class="hidden w-4 h-4 border-2 border-slate-900/30 border-t-slate-950 rounded-full animate-spin-fast"></span>
+                        <span id="btnGenImgLabel">🖼️ Generate 3 Variasi Gambar Sekarang</span>
+                    </button>
+
+                    <div id="genErrorBanner" class="hidden mt-3 p-3.5 rounded-2xl bg-red-500/15 border border-red-500/40 text-xs text-red-200 space-y-2.5">
+                        <div class="font-bold text-red-300 flex items-center gap-1.5"><span>⚠️</span> <span id="genErrorTitle">Gagal Membuat Gambar</span></div>
+                        <p id="genErrorMessage" class="text-[11px] leading-relaxed text-red-200/90"></p>
+                        <div class="flex flex-wrap gap-2 pt-1">
+                            <button type="button" onclick="toggleApiKeyModal(true)" class="px-3 py-1.5 rounded-xl bg-red-500/30 hover:bg-red-500/40 text-white font-bold text-[11px]">🔑 Atur API Key</button>
+                            <button type="button" onclick="copyFinalPrompt()" class="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 text-white font-bold text-[11px]">📋 Salin Prompt</button>
+                        </div>
+                    </div>
+
+                    <div id="resultImageWrapper" class="hidden mt-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2 bg-white/5 border border-white/10 rounded-xl px-3 py-2">
+                            <span id="selectedVariationLabel" class="text-[11px] font-extrabold text-emerald-300">Variasi 1 Terpilih (3 Variasi)</span>
+                            <div id="compareToggleBar" class="hidden flex items-center gap-1.5">
+                                <button type="button" id="btnViewSingle" onclick="setCompareView('single')" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-extrabold">Hasil Saja</button>
+                                <button type="button" id="btnViewCompare" onclick="setCompareView('compare')" class="px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 hover:bg-white/20 text-[10px] font-bold">Before / After</button>
+                            </div>
+                        </div>
+
+                        <div class="relative rounded-2xl overflow-hidden bg-black border border-white/15 flex items-center justify-center min-h-[260px]">
+                            <img id="resultImageEl" src="" alt="Hasil Generate AI" class="w-full h-auto max-h-[520px] object-contain">
+
+                            <div id="compareGridEl" class="hidden w-full grid grid-cols-2 gap-1 bg-slate-900 p-1">
+                                <div class="relative rounded-xl overflow-hidden bg-black">
+                                    <img id="compareBeforeImg" src="" alt="Before" class="w-full h-64 object-cover">
+                                    <span class="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/80 text-[10px] font-extrabold text-slate-200">BEFORE</span>
+                                </div>
+                                <div class="relative rounded-xl overflow-hidden bg-black">
+                                    <img id="compareAfterImg" src="" alt="After" class="w-full h-64 object-cover">
+                                    <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-emerald-600/90 text-[10px] font-extrabold text-white">AFTER</span>
+                                </div>
+                            </div>
+
+                            <div id="imageLoadingBox" class="hidden absolute inset-0 bg-[#07080f]/90 backdrop-blur-md flex flex-col items-center justify-center p-5 text-center">
+                                <div class="w-11 h-11 border-4 border-emerald-500/30 border-t-emerald-400 rounded-full animate-spin-fast mb-3"></div>
+                                <div id="loadingTitleText" class="text-sm font-extrabold text-white">Membuat 3 Variasi Gambar...</div>
+                                <div id="loadingSubText" class="text-[11px] text-slate-400 mt-1">Merender Variasi 1, 2 & 3 secara paralel</div>
+                            </div>
+                        </div>
+
+                        <div id="variationsGrid" class="hidden grid grid-cols-3 gap-2"></div>
+
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" onclick="downloadResultImage()" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow transition active:scale-95"><span>⬇️</span> Download Variasi Ini</button>
+                            <button type="button" onclick="useGeneratedAsReference()" class="py-2.5 px-3 rounded-xl bg-blue-600/25 hover:bg-blue-600/40 border border-blue-500/40 text-blue-200 font-extrabold text-xs flex items-center justify-center gap-1.5 transition active:scale-95"><span>♻️</span> Jadikan Foto Referensi</button>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- RIWAYAT -->
+                <section class="rounded-3xl glass-dark p-4 sm:p-5 shadow-xl">
+                    <div class="flex items-center justify-between gap-2 mb-3">
+                        <h3 class="text-xs font-black uppercase tracking-wider text-slate-300">🕘 Riwayat Prompt Tersimpan</h3>
+                        <button type="button" onclick="clearPromptHistory()" class="text-[11px] font-bold text-slate-400 hover:text-red-300">Bersihkan</button>
+                    </div>
+                    <div id="historyListContainer" class="space-y-2 max-h-56 overflow-y-auto pr-1">
+                        <p class="text-[11px] text-slate-500 text-center py-3">Belum ada riwayat tersimpan.</p>
+                    </div>
+                </section>
+
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // 1. GLOBAL ERROR GUARD
+        window.onerror = function (message, source, lineno) {
+            const banner = document.getElementById('globalRuntimeErrorBanner');
+            const textEl = document.getElementById('globalRuntimeErrorText');
+            if (banner && textEl) {
+                textEl.textContent = `${message} (Baris ${lineno})`;
+                banner.classList.remove('hidden');
+            }
+            return false;
+        };
+
+        // 2. SCHEMA 8 FORMULA
+        const FORMULA_SCHEMA = [
+            { id: 'subject', label: 'Subject', sub: 'Subjek utama', icon: '👤', iconBg: 'bg-blue-100 text-blue-700', defaultVal: 'a young man',
+              presets: ['a young man','a stylish young woman','a casual Indonesian man','a modern hijabi woman','a young couple'] },
+            { id: 'detail', label: 'Detail', sub: 'Pose, pakaian & aksi', icon: '🔍', iconBg: 'bg-sky-100 text-sky-700', defaultVal: 'holding a clear bottle of drink',
+              presets: ['holding a clear bottle of drink','taking a candid iPhone selfie, relaxed smile','wearing oversized streetwear hoodie and silver chain','holding an iced coffee cup, looking slightly away','sitting casually in a museum tour pose'] },
+            { id: 'environment', label: 'Environment', sub: 'Lokasi & latar belakang', icon: '🌴', iconBg: 'bg-emerald-100 text-emerald-700', defaultVal: 'standing on a tropical beach',
+              presets: ['standing on a tropical beach','inside a natural history museum with dinosaur skeletons','inside an aesthetic minimalist coffee shop','busy Tokyo street at night with neon signs','cozy modern bedroom mirror background'] },
+            { id: 'lighting', label: 'Lighting', sub: 'Pencahayaan', icon: '☀️', iconBg: 'bg-amber-100 text-amber-700', defaultVal: 'warm sunset lighting',
+              presets: ['warm sunset lighting','warm indoor museum lighting, soft ambient shadows','soft natural window daylight','direct smartphone flash at night','moody neon city reflections'] },
+            { id: 'camera', label: 'Camera', sub: 'Kamera & lensa', icon: '📷', iconBg: 'bg-slate-200 text-slate-800', defaultVal: 'shot on 50mm lens, shallow depth of field',
+              presets: ['shot on 50mm lens, shallow depth of field','shot on iPhone front camera, 24mm wide lens, natural depth of field','iPhone 16 Pro main camera, candid handheld angle','0.5x ultra-wide angle iPhone selfie','35mm street photography lens'] },
+            { id: 'style', label: 'Style', sub: 'Gaya visual', icon: '🎬', iconBg: 'bg-indigo-100 text-indigo-700', defaultVal: 'photorealistic, cinematic',
+              presets: ['photorealistic, cinematic','realistic candid iPhone selfie, photorealistic','unedited Instagram photo dump aesthetic','editorial fashion photography','90s vintage film grain look'] },
+            { id: 'quality', label: 'Quality', sub: 'Kualitas & tekstur', icon: '💠', iconBg: 'bg-purple-100 text-purple-700', defaultVal: 'ultra detailed, 8k',
+              presets: ['ultra detailed, 8k','ultra detailed, natural skin texture, high resolution','visible skin pores, zero AI gloss, raw photo','sharp focus, true-to-life dynamic range','authentic smartphone grain, crisp detail'] }
+        ];
+
+        const RANDOM_IDEAS = [
+            { subject: 'a young man', detail: 'holding a clear bottle of drink', environment: 'standing on a tropical beach', lighting: 'warm sunset lighting', camera: 'shot on 50mm lens, shallow depth of field', style: 'photorealistic, cinematic', quality: 'ultra detailed, 8k', ratio: '9:16', selfie: false },
+            { subject: 'a young man with dark hair and silver necklace', detail: 'wearing a dark graphic t-shirt, sitting casually and looking to the side', environment: 'inside a natural history museum with giant dinosaur skeletons', lighting: 'warm indoor museum lighting, soft ambient shadows', camera: 'shot on iPhone camera, 24mm wide lens, candid angle', style: 'realistic candid iPhone selfie, photorealistic', quality: 'ultra detailed, natural skin texture, high resolution', ratio: '9:16', selfie: true },
+            { subject: 'a stylish young woman', detail: 'holding an iced matcha latte, taking a casual mirror selfie', environment: 'inside an aesthetic minimalist cafe with warm wood interior', lighting: 'soft overcast daylight through glass windows', camera: 'shot on iPhone front camera, 24mm wide lens, natural depth of field', style: 'realistic candid iPhone selfie, unedited photo dump', quality: 'natural skin texture, visible pores, raw photo', ratio: '4:5', selfie: true },
+            { subject: 'a young man in a black jacket', detail: 'leaning against a balcony railing, candid relaxed expression', environment: 'rooftop overlooking Jakarta city lights at dusk', lighting: 'cool blue hour twilight mixed with warm city bokeh', camera: 'shot on 35mm prime lens, shallow depth of field', style: 'photorealistic, cinematic night portrait', quality: 'ultra detailed, 8k, natural film grain', ratio: '9:16', selfie: false }
+        ];
+
+        // 3. STATE & API KEY
+        const state = {
+            refMode: 'Keep Look',
+            genMode: 'img2img',
+            compareView: 'single',
+            aspectRatio: '9:16',
+            selfieMode: true,
+            refImageBase64: null,
+            refImageDataUrl: null,
+            refImageMime: 'image/jpeg',
+            subjectFaces: [],
+            strictFaceLock: true,
+            removeSunglasses: true,
+            styleStrength: 'MEDIUM',
+            activeExtractorType: null,
+            extractedAssetDataUrl: null,
+            extractedAssetBase64: null,
+            extractedAssetMime: 'image/png',
+            appliedBackgroundBase64: null,
+            appliedBackgroundMime: 'image/png',
+            generatedImageDataUrl: null,
+            generatedVariations: [],
+            selectedVariationIdx: 0,
+            userEditedPromptManually: false
+        };
+
+        const apiKey = "";
+
+        function getActiveApiKey() {
+            try {
+                const customKey = localStorage.getItem('user_gemini_api_key');
+                if (customKey && customKey.trim().length > 0) return customKey.trim();
+            } catch (e) {}
+            return apiKey;
+        }
+
+        function updateApiKeyBadge() {
+            const dot = document.getElementById('apiKeyDot');
+            const label = document.getElementById('apiKeyLabel');
+            const activeKey = getActiveApiKey();
+            if (activeKey && activeKey.length > 0) {
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                label.textContent = 'API Ready';
+            } else {
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+                label.textContent = 'Set API Key';
+            }
+        }
+
+        function toggleApiKeyModal(show) {
+            const modal = document.getElementById('apiKeyModal');
+            if (show) {
+                try { document.getElementById('customApiKeyInput').value = localStorage.getItem('user_gemini_api_key') || ''; } catch (e) {}
+                modal.classList.remove('hidden');
+            } else {
+                modal.classList.add('hidden');
+            }
+        }
+
+        function saveCustomApiKey() {
+            const val = document.getElementById('customApiKeyInput').value.trim();
+            if (!val) { showToast('Masukkan API Key terlebih dahulu.', 'error'); return; }
+            try { localStorage.setItem('user_gemini_api_key', val); } catch (e) {}
+            updateApiKeyBadge();
+            toggleApiKeyModal(false);
+            showToast('API Key berhasil disimpan!', 'success');
+        }
+
+        function clearCustomApiKey() {
+            try { localStorage.removeItem('user_gemini_api_key'); } catch (e) {}
+            document.getElementById('customApiKeyInput').value = '';
+            updateApiKeyBadge();
+            toggleApiKeyModal(false);
+            showToast('API Key kustom dihapus.', 'info');
+        }
+
+        // 4. UI & LIVE PROMPT BUILDER
+        function showToast(msg, type = 'info') {
+            const box = document.getElementById('toastBox');
+            const el = document.createElement('div');
+            let colors = 'bg-slate-900 border-white/15 text-white';
+            if (type === 'success') colors = 'bg-emerald-950/95 border-emerald-500/60 text-emerald-200';
+            if (type === 'error') colors = 'bg-red-950/95 border-red-500/60 text-red-200';
+            el.className = `px-4 py-2.5 rounded-2xl border shadow-2xl text-xs font-bold text-center backdrop-blur-md transition-all duration-300 ${colors}`;
+            el.textContent = msg;
+            box.appendChild(el);
+            setTimeout(() => { el.style.opacity = '0'; setTimeout(() => el.remove(), 300); }, 3200);
+        }
+
+        function renderFormulaCards() {
+            const container = document.getElementById('formulaCardsContainer');
+            container.innerHTML = '';
+
+            FORMULA_SCHEMA.forEach(item => {
+                const presetsHtml = item.presets.map(p => {
+                    const safeArg = p.replace(/'/g, "\\'");
+                    return `<button type="button" onclick="applyFieldPreset('${item.id}', '${safeArg}')" class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-blue-600 hover:text-white text-slate-700 text-[11px] font-semibold transition border border-slate-200/80 text-left">${p}</button>`;
+                }).join('');
+
+                const card = document.createElement('div');
+                card.className = 'p-3.5 sm:p-4 rounded-2xl bg-white text-slate-900 shadow-md border border-slate-200 transition';
+                card.innerHTML = `
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                        <div class="flex items-center gap-3 sm:w-44 shrink-0">
+                            <div class="w-10 h-10 rounded-xl ${item.iconBg} flex items-center justify-center text-lg shrink-0 shadow-inner">${item.icon}</div>
+                            <div>
+                                <div class="text-sm sm:text-base font-black text-slate-900 leading-tight">${item.label}</div>
+                                <div class="text-[11px] font-semibold text-slate-500">${item.sub}</div>
+                            </div>
+                        </div>
+                        <div class="flex-1">
+                            <input type="text" id="input_${item.id}" value="${item.defaultVal}" oninput="onFormulaInputChange()" placeholder="Isi ${item.label.toLowerCase()}..." class="w-full rounded-xl bg-slate-100 focus:bg-white border border-slate-300 focus:border-blue-600 px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-900 placeholder:text-slate-400 outline-none transition">
+                        </div>
+                    </div>
+                    <div class="mt-2.5 pt-2 border-t border-slate-100 flex flex-wrap gap-1.5">${presetsHtml}</div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function applyFieldPreset(fieldId, value) {
+            const input = document.getElementById(`input_${fieldId}`);
+            if (input) {
+                input.value = value;
+                state.userEditedPromptManually = false;
+                rebuildLivePrompt();
+            }
+        }
+
+        function onFormulaInputChange() { state.userEditedPromptManually = false; rebuildLivePrompt(); }
+
+        function onSettingsChange() {
+            state.selfieMode = document.getElementById('selfieToggle').checked;
+            state.userEditedPromptManually = false;
+            rebuildLivePrompt();
+        }
+
+        function onAdvancedControlsChange() {
+            state.strictFaceLock = document.getElementById('strictFaceLockToggle').checked;
+            state.removeSunglasses = document.getElementById('removeSunglassesToggle').checked;
+            state.userEditedPromptManually = false;
+            rebuildLivePrompt();
+        }
+
+        function setStyleStrength(level) {
+            state.styleStrength = level;
+            ['LOW', 'MEDIUM', 'HIGH'].forEach(lvl => {
+                const btn = document.getElementById(`styleStr_${lvl}`);
+                if (!btn) return;
+                if (lvl === level) {
+                    btn.className = 'px-2.5 py-0.5 rounded-md bg-indigo-600/40 border border-indigo-500/60 text-[10px] font-black text-indigo-200 transition';
+                } else {
+                    btn.className = 'px-2 py-0.5 rounded-md bg-white/5 text-[10px] font-extrabold text-slate-400 hover:text-white transition';
+                }
+            });
+            state.userEditedPromptManually = false;
+            rebuildLivePrompt();
+        }
+
+        function selectRefMode(mode) {
+            state.refMode = mode;
+            const modes = ['Keep Look', 'Keep Face', 'Blank'];
+            const idMap = { 'Keep Look': 'modeKeepLook', 'Keep Face': 'modeKeepFace', 'Blank': 'modeBlank' };
+            const pillMap = { 'Keep Look': 'genPillKeepLook', 'Keep Face': 'genPillKeepFace', 'Blank': 'genPillBlank' };
+            const descMap = { 'Keep Look': 'Keep Look (Wajah & Outfit)', 'Keep Face': 'Keep Face (Wajah Asli, Outfit Baru)', 'Blank': 'Style / Bebas' };
+
+            modes.forEach(m => {
+                const btn = document.getElementById(idMap[m]);
+                if (btn) {
+                    btn.className = m === mode
+                        ? 'p-2.5 rounded-2xl border-2 border-blue-500 bg-blue-500/20 text-left transition'
+                        : 'p-2.5 rounded-2xl border border-white/10 bg-white/5 hover:bg-white/10 text-left transition';
+                }
+                const pill = document.getElementById(pillMap[m]);
+                if (pill) {
+                    pill.className = m === mode
+                        ? 'py-1.5 px-2 rounded-xl border border-blue-500 bg-blue-500/25 text-[10px] font-extrabold text-white text-center transition'
+                        : 'py-1.5 px-2 rounded-xl border border-white/10 bg-black/30 text-[10px] font-bold text-slate-300 hover:text-white text-center transition';
+                }
+            });
+
+            const tag = document.getElementById('activeModeTag');
+            if (tag) tag.textContent = mode;
+            const strengthLabel = document.getElementById('genStrengthLabel');
+            if (strengthLabel) strengthLabel.textContent = descMap[mode] || mode;
+
+            state.userEditedPromptManually = false;
+            rebuildLivePrompt();
+        }
+
+        function setGenerationMode(mode) {
+            state.genMode = mode;
+            const btnImg = document.getElementById('btnModeImg2Img');
+            const btnTxt = document.getElementById('btnModeTxt2Img');
+            const badge = document.getElementById('genModeBadge');
+            const controlBox = document.getElementById('img2imgControlBox');
+            const genLabel = document.getElementById('btnGenImgLabel');
+
+            if (mode === 'img2img') {
+                btnImg.className = 'py-2.5 px-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow transition';
+                btnTxt.className = 'py-2.5 px-2.5 rounded-xl text-slate-300 hover:text-white font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition';
+                badge.textContent = 'Image-to-Foto';
+                badge.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-[10px] font-extrabold text-emerald-300 shrink-0';
+                controlBox.classList.remove('hidden');
+                genLabel.textContent = '🖼️ Generate 3 Variasi Image-to-Foto';
+            } else {
+                btnTxt.className = 'py-2.5 px-2.5 rounded-xl bg-cyan-500 text-slate-950 font-black text-[11px] sm:text-xs flex items-center justify-center gap-1.5 shadow transition';
+                btnImg.className = 'py-2.5 px-2.5 rounded-xl text-slate-300 hover:text-white font-bold text-[11px] sm:text-xs flex items-center justify-center gap-1.5 transition';
+                badge.textContent = 'Text-to-Image';
+                badge.className = 'px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-[10px] font-extrabold text-cyan-300 shrink-0';
+                controlBox.classList.add('hidden');
+                genLabel.textContent = '✨ Generate 3 Variasi dari Teks';
+            }
+            updateCompareToggleVisibility();
+        }
+
+        function setCompareView(view) {
+            state.compareView = view;
+            const singleEl = document.getElementById('resultImageEl');
+            const gridEl = document.getElementById('compareGridEl');
+            const btnSingle = document.getElementById('btnViewSingle');
+            const btnCompare = document.getElementById('btnViewCompare');
+
+            if (view === 'compare' && state.refImageDataUrl && state.generatedImageDataUrl) {
+                singleEl.classList.add('hidden');
+                gridEl.classList.remove('hidden');
+                document.getElementById('compareBeforeImg').src = state.refImageDataUrl;
+                document.getElementById('compareAfterImg').src = state.generatedImageDataUrl;
+                btnCompare.className = 'px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-extrabold';
+                btnSingle.className = 'px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 hover:bg-white/20 text-[10px] font-bold';
+            } else {
+                gridEl.classList.add('hidden');
+                singleEl.classList.remove('hidden');
+                btnSingle.className = 'px-2.5 py-1 rounded-lg bg-emerald-500 text-slate-950 text-[10px] font-extrabold';
+                btnCompare.className = 'px-2.5 py-1 rounded-lg bg-white/10 text-slate-200 hover:bg-white/20 text-[10px] font-bold';
+            }
+        }
+
+        function updateCompareToggleVisibility() {
+            const bar = document.getElementById('compareToggleBar');
+            if (!bar) return;
+            if (state.refImageDataUrl && state.generatedImageDataUrl) {
+                bar.classList.remove('hidden');
+            } else {
+                bar.classList.add('hidden');
+                setCompareView('single');
+            }
+        }
+
+        function selectAspectRatio(ratio) {
+            state.aspectRatio = ratio;
+            document.getElementById('aspectRatioDisplay').textContent = ratio;
+            document.querySelectorAll('.ratio-btn').forEach(btn => {
+                btn.className = 'ratio-btn py-2.5 rounded-xl border border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800 font-extrabold text-xs transition';
+            });
+            const active = document.getElementById(`ratioBtn_${ratio}`);
+            if (active) active.className = 'ratio-btn py-2.5 rounded-xl border-2 border-blue-600 bg-blue-600 text-white font-extrabold text-xs transition';
+            state.userEditedPromptManually = false;
+            rebuildLivePrompt();
+        }
+
+        function rebuildLivePrompt() {
+            const getVal = (id) => (document.getElementById(`input_${id}`)?.value || '').trim();
+            const subject = getVal('subject');
+            const detail = getVal('detail');
+            const environment = getVal('environment');
+            const lighting = getVal('lighting');
+            const camera = getVal('camera');
+            const style = getVal('style');
+            const quality = getVal('quality');
+
+            const parts = [];
+
+            if (state.refImageBase64 && state.genMode === 'img2img') {
+                if (state.refMode === 'Keep Look') {
+                    parts.push('Using the attached reference image, strictly preserve the exact person facial identity, hairstyle, and original outfit (Keep Look)');
+                } else if (state.refMode === 'Keep Face') {
+                    parts.push('Using the attached reference image, preserve the exact person facial identity and features (Keep Face), wearing the newly described outfit');
+                }
+            }
+
+            if (state.subjectFaces.length > 0) {
+                parts.push(`Maintain exact facial identity from the ${state.subjectFaces.length} uploaded subject face photo(s)`);
+            }
+            if (state.strictFaceLock) {
+                parts.push('strict face lock, prevent face swapping, natural skin pores without artificial beautify filter');
+            }
+            if (state.removeSunglasses) {
+                parts.push('no dark sunglasses, show clear natural eyes (keep clear eyeglasses with black frame only if present)');
+            }
+            if (state.selfieMode) {
+                parts.push('Authentic candid iPhone front-camera selfie photo, natural handheld framing');
+            }
+
+            const coreSentence = [subject, detail, environment].filter(Boolean).join(', ');
+            if (coreSentence) parts.push(coreSentence);
+
+            if (lighting) parts.push(lighting);
+            if (camera) parts.push(camera);
+            if (style) parts.push(style);
+
+            const styleLockVal = (document.getElementById('styleLockTextarea')?.value || '').trim();
+            if (styleLockVal) parts.push(`Style Lock [${state.styleStrength}]: ${styleLockVal}`);
+
+            if (quality) parts.push(quality);
+            parts.push(`aspect ratio ${state.aspectRatio}`);
+
+            const finalStr = parts.join(', ') + '.';
+            const textarea = document.getElementById('promptTextarea');
+            if (!state.userEditedPromptManually) textarea.value = finalStr;
+            updateCharCount();
+        }
+
+        function onManualPromptEdit() { state.userEditedPromptManually = true; updateCharCount(); }
+
+        function updateCharCount() {
+            const len = document.getElementById('promptTextarea').value.length;
+            document.getElementById('charCounterBadge').textContent = `${len} karakter`;
+        }
+
+        function applyRandomPresetIdea() {
+            const pick = RANDOM_IDEAS[Math.floor(Math.random() * RANDOM_IDEAS.length)];
+            document.getElementById('input_subject').value = pick.subject;
+            document.getElementById('input_detail').value = pick.detail;
+            document.getElementById('input_environment').value = pick.environment;
+            document.getElementById('input_lighting').value = pick.lighting;
+            document.getElementById('input_camera').value = pick.camera;
+            document.getElementById('input_style').value = pick.style;
+            document.getElementById('input_quality').value = pick.quality;
+            document.getElementById('selfieToggle').checked = pick.selfie;
+            state.selfieMode = pick.selfie;
+            selectAspectRatio(pick.ratio);
+            state.userEditedPromptManually = false;
+            rebuildLivePrompt();
+            showToast('Ide formula acak diterapkan!', 'success');
+        }
+
+        function resetFormulaFields() {
+            FORMULA_SCHEMA.forEach(item => {
+                const el = document.getElementById(`input_${item.id}`);
+                if (el) el.value = '';
+            });
+            state.userEditedPromptManually = false;
+            rebuildLivePrompt();
+            showToast('Kolom formula dikosongkan.', 'info');
+        }
+
+        // 5. GENERATE 3 VARIASI
+        function extractBase64FromGeminiResponse(data) {
+            const parts = data?.candidates?.[0]?.content?.parts || [];
+            for (const p of parts) {
+                if (p.inlineData && p.inlineData.data) {
+                    return { data: p.inlineData.data, mimeType: p.inlineData.mimeType || 'image/png' };
+                }
+            }
+            return null;
+        }
+
+        function selectVariation(idx) {
+            const item = state.generatedVariations[idx];
+            if (!item) return;
+            state.selectedVariationIdx = idx;
+            state.generatedImageDataUrl = item.dataUrl;
+
+            document.getElementById('resultImageEl').src = item.dataUrl;
+
+            const labelEl = document.getElementById('selectedVariationLabel');
+            if (labelEl) labelEl.textContent = `Variasi ${idx + 1} (${item.label}) Terpilih`;
+
+            if (state.compareView === 'compare' && state.refImageDataUrl) {
+                document.getElementById('compareBeforeImg').src = state.refImageDataUrl;
+                document.getElementById('compareAfterImg').src = item.dataUrl;
+            }
+            renderVariationsGrid();
+        }
+
+        function renderVariationsGrid() {
+            const grid = document.getElementById('variationsGrid');
+            if (!grid) return;
+
+            if (!state.generatedVariations.length) {
+                grid.classList.add('hidden');
+                grid.innerHTML = '';
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            grid.innerHTML = state.generatedVariations.map((v, idx) => {
+                const isSelected = idx === state.selectedVariationIdx;
+                const borderClass = isSelected
+                    ? 'border-2 border-emerald-400 ring-2 ring-emerald-500/30'
+                    : 'border border-white/15 opacity-75 hover:opacity-100';
+                return `
+                    <div onclick="selectVariation(${idx})" class="cursor-pointer relative rounded-xl overflow-hidden bg-black aspect-[3/4] transition ${borderClass}">
+                        <img src="${v.dataUrl}" alt="Variasi ${idx + 1}" class="w-full h-full object-cover">
+                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/50 to-transparent p-1.5 flex items-center justify-between">
+                            <span class="text-[10px] font-black ${isSelected ? 'text-emerald-300' : 'text-white'}">Var ${idx + 1}</span>
+                            <span class="text-[9px] font-semibold text-slate-300 truncate max-w-[65%]">${v.label}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function generateSingleVariationImage(variationIndex, variationHint, promptText, strictRules) {
+            const isImg2Img = state.genMode === 'img2img';
+            const parts = [];
+
+            let finalInstruction = '';
+            if (isImg2Img && state.refImageBase64) {
+                finalInstruction = `Transform/edit this reference photo according to the following instructions (Mode: ${state.refMode}, Variation ${variationIndex + 1} - ${variationHint}): ${promptText}. ${strictRules.join(' ')}`;
+            } else {
+                finalInstruction = `Generate a high-resolution realistic photograph (Variation ${variationIndex + 1} - ${variationHint}): ${promptText}. ${strictRules.join(' ')}`;
+            }
+
+            parts.push({ text: finalInstruction });
+
+            if (isImg2Img && state.refImageBase64) {
+                parts.push({ inlineData: { mimeType: state.refImageMime, data: state.refImageBase64 } });
+            }
+            if (state.subjectFaces.length > 0) {
+                state.subjectFaces.forEach((face) => {
+                    parts.push({ inlineData: { mimeType: face.mime, data: face.base64 } });
+                });
+            }
+            if (state.appliedBackgroundBase64) {
+                parts.push({ inlineData: { mimeType: state.appliedBackgroundMime, data: state.appliedBackgroundBase64 } });
+            }
+
+            const geminiImagePayload = {
+                contents: [{ role: 'user', parts }],
+                generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+            };
+
+            try {
+                const res1 = await callGeminiEndpoint('gemini-2.5-flash-image', 'generateContent', geminiImagePayload, 1);
+                const extracted = extractBase64FromGeminiResponse(res1);
+                if (extracted) return `data:${extracted.mimeType};base64,${extracted.data}`;
+            } catch (err1) {
+                console.warn(`Variasi ${variationIndex + 1} gemini-2.5-flash-image fallback:`, err1);
+            }
+
+            try {
+                const res2 = await callGeminiEndpoint('gemini-2.0-flash-exp-image-generation', 'generateContent', geminiImagePayload, 1);
+                const extracted = extractBase64FromGeminiResponse(res2);
+                if (extracted) return `data:${extracted.mimeType};base64,${extracted.data}`;
+            } catch (err2) {
+                console.warn(`Variasi ${variationIndex + 1} gemini-2.0-flash-exp-image-generation fallback:`, err2);
+            }
+
+            if (!isImg2Img || !state.refImageBase64) {
+                const res3 = await callGeminiEndpoint('imagen-3.0-generate-002', 'predict', {
+                    instances: [{ prompt: `${promptText}, ${variationHint}` }],
+                    parameters: { sampleCount: 1, aspectRatio: state.aspectRatio }
+                }, 1);
+                const b64 = res3?.predictions?.[0]?.bytesBase64Encoded;
+                if (b64) return `data:image/png;base64,${b64}`;
+            }
+
+            throw new Error(`Variasi ${variationIndex + 1} gagal dirender.`);
+        }
+
+        async function generateImageNow() {
+            const promptText = document.getElementById('promptTextarea').value.trim();
+            if (!promptText) { showToast('Prompt masih kosong!', 'error'); return; }
+
+            if (state.genMode === 'img2img' && !state.refImageBase64 && state.subjectFaces.length === 0) {
+                showToast('Mode Image-to-Foto butuh minimal 1 foto sumber atau foto subjek wajah!', 'error');
+                document.getElementById('refFileInput').click();
+                return;
+            }
+
+            const btn = document.getElementById('btnGenImage');
+            const spinner = document.getElementById('genImgSpinner');
+            const label = document.getElementById('btnGenImgLabel');
+            const errorBanner = document.getElementById('genErrorBanner');
+            const wrapper = document.getElementById('resultImageWrapper');
+            const loadingBox = document.getElementById('imageLoadingBox');
+
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            label.textContent = 'Membuat 3 Variasi Gambar...';
+            errorBanner.classList.add('hidden');
+            wrapper.classList.remove('hidden');
+            loadingBox.classList.remove('hidden');
+
+            document.getElementById('loadingTitleText').textContent = 'Membuat 3 Variasi Foto Sekaligus...';
+            document.getElementById('loadingSubText').textContent = state.genMode === 'img2img'
+                ? `Menerapkan "${state.refMode}" + Kunci Wajah ke 3 sudut berbeda`
+                : 'Merender 3 variasi pencahayaan & framing berbeda';
+
+            try {
+                const isImg2Img = state.genMode === 'img2img';
+                let strictRules = [];
+                if (state.strictFaceLock) {
+                    strictRules.push('STRICT FACE LOCK: Preserve exact facial structure, nose, lips, jawline, and skin texture from the subject photo(s). Do not swap faces or apply artificial beautification.');
+                }
+                if (state.removeSunglasses) {
+                    strictRules.push('EYE VISIBILITY: Remove any dark sunglasses so eyes are clearly visible and natural. Keep clear transparent eyeglasses with black frames only if present.');
+                }
+                const styleLockVal = (document.getElementById('styleLockTextarea')?.value || '').trim();
+                if (styleLockVal) strictRules.push(`STYLE LOCK (${state.styleStrength} strength): ${styleLockVal}`);
+
+                const variationConfigs = [
+                    { label: 'Natural Angle', hint: 'natural eye-level framing, candid relaxed pose, balanced natural lighting' },
+                    { label: 'Dynamic Angle', hint: 'slightly tilted handheld camera angle, expressive candid pose, rich ambient depth' },
+                    { label: 'Close-Up / Atmospheric', hint: 'subtle closer framing with enhanced natural lighting contrast and crisp depth of field' }
+                ];
+
+                const results = await Promise.allSettled(
+                    variationConfigs.map((cfg, idx) =>
+                        generateSingleVariationImage(idx, cfg.hint, promptText, strictRules).then(dataUrl => ({
+                            index: idx, label: cfg.label, dataUrl
+                        }))
+                    )
+                );
+
+                const successfulVariations = results
+                    .filter(r => r.status === 'fulfilled' && r.value && r.value.dataUrl)
+                    .map(r => r.value);
+
+                if (!successfulVariations.length) {
+                    const firstErr = results.find(r => r.status === 'rejected')?.reason?.message || 'Model tidak mengembalikan data gambar.';
+                    throw new Error(firstErr);
+                }
+
+                state.generatedVariations = successfulVariations;
+                state.selectedVariationIdx = 0;
+                state.generatedImageDataUrl = successfulVariations[0].dataUrl;
+
+                loadingBox.classList.add('hidden');
+                selectVariation(0);
+                updateCompareToggleVisibility();
+                if (state.refImageDataUrl && isImg2Img) setCompareView('compare');
+                else setCompareView('single');
+                savePromptToHistory(promptText);
+                showToast(`${successfulVariations.length} Variasi gambar berhasil dibuat!`, 'success');
+            } catch (err) {
+                loadingBox.classList.add('hidden');
+                if (!state.generatedImageDataUrl) wrapper.classList.add('hidden');
+                document.getElementById('genErrorTitle').textContent = 'Gagal Membuat 3 Variasi Gambar';
+                document.getElementById('genErrorMessage').textContent = `${err.message}. Pastikan API Key Gemini Anda valid & memiliki akses model gambar, atau klik "Salin Prompt" untuk dipakai di Gemini App.`;
+                errorBanner.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+                label.textContent = state.genMode === 'img2img'
+                    ? '🖼️ Generate 3 Variasi Image-to-Foto'
+                    : '✨ Generate 3 Variasi dari Teks';
+            }
+        }
+
+        function downloadResultImage() {
+            if (!state.generatedImageDataUrl) return;
+            const link = document.createElement('a');
+            link.href = state.generatedImageDataUrl;
+            link.download = `ai-selfie-pro-var${state.selectedVariationIdx + 1}-${Date.now()}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast(`Variasi ${state.selectedVariationIdx + 1} diunduh!`, 'success');
+        }
+
+        function useGeneratedAsReference() {
+            if (!state.generatedImageDataUrl) return;
+            const parts = state.generatedImageDataUrl.split(',');
+            state.refImageDataUrl = state.generatedImageDataUrl;
+            state.refImageBase64 = parts[1];
+            state.refImageMime = parts[0].match(/:(.*?);/)?.[1] || 'image/png';
+
+            document.getElementById('previewImg').src = state.generatedImageDataUrl;
+            document.getElementById('dropzoneBox').classList.add('hidden');
+            document.getElementById('previewBox').classList.remove('hidden');
+
+            const thumb = document.getElementById('genInputThumb');
+            const empty = document.getElementById('genInputEmpty');
+            if (thumb && empty) {
+                thumb.src = state.generatedImageDataUrl;
+                thumb.classList.remove('hidden');
+                empty.classList.add('hidden');
+            }
+            const statusTitle = document.getElementById('genInputStatusTitle');
+            const statusDesc = document.getElementById('genInputStatusDesc');
+            if (statusTitle) statusTitle.textContent = 'Hasil Generate Jadi Foto Sumber';
+            if (statusDesc) statusDesc.textContent = 'Siap diedit ulang dengan mode Image-to-Foto.';
+
+            setGenerationMode('img2img');
+            updateCompareToggleVisibility();
+            showToast('Hasil gambar dijadikan Foto Referensi!', 'success');
+        }
+
+        // 6. KOMPRESI & UPLOAD FOTO (bagian yang sebelumnya rusak)
+        function compressImageFile(file, maxSize = 1024) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width, h = img.height;
+                        if (Math.max(w, h) > maxSize) {
+                            const scale = maxSize / Math.max(w, h);
+                            w = Math.round(w * scale);
+                            h = Math.round(h * scale);
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const dataUrl = canvas.toDataURL('image/jpeg', 0.88);
+                        const base64 = dataUrl.split(',')[1];
+                        resolve({ dataUrl, base64, mime: 'image/jpeg' });
+                    };
+                    img.onerror = reject;
+                    img.src = e.target.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        async function handleReferenceUpload(event) {
+            const file = event.target.files?.[0];
+            if (!file) return;
+            try {
+                showToast('Memproses foto referensi...', 'info');
+                const compressed = await compressImageFile(file, 1024);
+                state.refImageBase64 = compressed.base64;
+                state.refImageDataUrl = compressed.dataUrl;
+                state.refImageMime = compressed.mime;
+
+                document.getElementById('previewImg').src = compressed.dataUrl;
+                document.getElementById('dropzoneBox').classList.add('hidden');
+                document.getElementById('previewBox').classList.remove('hidden');
+
+                const thumb = document.getElementById('genInputThumb');
+                const empty = document.getElementById('genInputEmpty');
+                if (thumb && empty) {
+                    thumb.src = compressed.dataUrl;
+                    thumb.classList.remove('hidden');
+                    empty.classList.add('hidden');
+                }
+                const statusTitle = document.getElementById('genInputStatusTitle');
+                const statusDesc = document.getElementById('genInputStatusDesc');
+                if (statusTitle) statusTitle.textContent = 'Foto Sumber Siap (Image-to-Foto)';
+                if (statusDesc) statusDesc.textContent = 'Foto ini akan diolah sesuai formula & instruksi kemiripan.';
+
+                setGenerationMode('img2img');
+                updateCompareToggleVisibility();
+                state.userEditedPromptManually = false;
+                rebuildLivePrompt();
+                showToast('Foto referensi siap! Klik "Ekstrak 8 Formula" atau "Generate".', 'success');
+            } catch (err) {
+                showToast('Gagal membaca file gambar.', 'error');
+            }
+        }
+
+        function clearReferenceImage() {
+            state.refImageBase64 = null;
+            state.refImageDataUrl = null;
+            document.getElementById('refFileInput').value = '';
+            document.getElementById('previewBox').classList.add('hidden');
+            document.getElementById('dropzoneBox').classList.remove('hidden');
+
+            const thumb = document.getElementById('genInputThumb');
+            const empty = document.getElementById('genInputEmpty');
+            if (thumb && empty) {
+                thumb.src = '';
+                thumb.classList.add('hidden');
+                empty.classList.remove('hidden');
+            }
+            const statusTitle = document.getElementById('genInputStatusTitle');
+            const statusDesc = document.getElementById('genInputStatusDesc');
+            if (statusTitle) statusTitle.textContent = 'Belum Ada Foto Sumber';
+            if (statusDesc) statusDesc.textContent = 'Unggah foto referensi untuk diubah menjadi foto baru sesuai prompt & formula.';
+
+            updateCompareToggleVisibility();
+            state.userEditedPromptManually = false;
+            rebuildLivePrompt();
+        }
+
+        // 7. SUBJECT FACES, STYLE LOCK, AI EXTRACTORS
+        async function handleSubjectFacesUpload(event) {
+            const files = Array.from(event.target.files || []);
+            if (!files.length) return;
+
+            const remainingSlots = 3 - state.subjectFaces.length;
+            if (remainingSlots <= 0) {
+                showToast('Maksimal 3 foto subjek wajah sudah tercapai.', 'error');
+                event.target.value = '';
+                return;
+            }
+
+            const filesToProcess = files.slice(0, remainingSlots);
+            showToast(`Memproses ${filesToProcess.length} foto subjek wajah...`, 'info');
+
+            for (const file of filesToProcess) {
+                try {
+                    const compressed = await compressImageFile(file, 900);
+                    state.subjectFaces.push({
+                        id: Date.now() + Math.random(),
+                        base64: compressed.base64,
+                        dataUrl: compressed.dataUrl,
+                        mime: compressed.mime
+                    });
+                } catch (e) {
+                    console.warn('Gagal memproses salah satu foto subjek:', e);
+                }
+            }
+
+            event.target.value = '';
+            renderSubjectFacesGrid();
+            state.userEditedPromptManually = false;
+            rebuildLivePrompt();
+            showToast(`${state.subjectFaces.length}/3 foto subjek wajah aktif.`, 'success');
+        }
+
+        function removeSubjectFace(id) {
+            state.subjectFaces = state.subjectFaces.filter(item => item.id !== id);
+            renderSubjectFacesGrid();
+            state.userEditedPromptManually = false;
+            rebuildLivePrompt();
+        }
+
+        function renderSubjectFacesGrid() {
+            const grid = document.getElementById('subjectFacesPreviewGrid');
+            const badge = document.getElementById('subjectCountBadge');
+            badge.textContent = `Subjek wajah dipertahankan (${state.subjectFaces.length}/3)`;
+
+            if (state.subjectFaces.length === 0) {
+                grid.classList.add('hidden');
+                grid.innerHTML = '';
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            grid.innerHTML = state.subjectFaces.map((face, idx) => `
+                <div class="relative rounded-xl overflow-hidden border border-emerald-500/40 bg-black aspect-square">
+                    <img src="${face.dataUrl}" alt="Subjek ${idx + 1}" class="w-full h-full object-cover">
+                    <span class="absolute bottom-1 left-1 px-1.5 py-0.5 rounded bg-black/80 text-[9px] font-black text-emerald-300">Wajah ${idx + 1}</span>
+                    <button type="button" onclick="removeSubjectFace(${face.id})" class="absolute top-1 right-1 w-5 h-5 rounded-md bg-red-600/90 hover:bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow">✕</button>
+                </div>
+            `).join('');
+        }
+
+        async function analyzePhotoStyle() {
+            const sourceBase64 = state.refImageBase64 || (state.subjectFaces[0] ? state.subjectFaces[0].base64 : null);
+            const sourceMime = state.refImageBase64 ? state.refImageMime : (state.subjectFaces[0] ? state.subjectFaces[0].mime : 'image/jpeg');
+
+            if (!sourceBase64) {
+                showToast('Unggah foto referensi atau foto subjek dulu untuk menganalisis gaya!', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btnAnalyzeStyle');
+            const spinner = document.getElementById('styleSpinner');
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+
+            try {
+                const payload = {
+                    contents: [{
+                        role: 'user',
+                        parts: [
+                            { text: 'Analyze ONLY the visual style of this photograph: color grading, contrast, film grain, lens focal length feel, lighting temperature, and shadows. Write a concise 1-2 sentence English style lock description (do not describe the person identity).' },
+                            { inlineData: { mimeType: sourceMime, data: sourceBase64 } }
+                        ]
+                    }]
+                };
+
+                const data = await callGeminiEndpoint('gemini-2.5-flash', 'generateContent', payload, 2);
+                const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                if (!text.trim()) throw new Error('Hasil analisis gaya kosong.');
+
+                document.getElementById('styleLockTextarea').value = text.trim();
+                state.userEditedPromptManually = false;
+                rebuildLivePrompt();
+                showToast('Style Lock berhasil diekstrak dari foto!', 'success');
+            } catch (err) {
+                showToast(`Gagal analisis gaya: ${err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+            }
+        }
+
+        async function runAiExtractor(type) {
+            if (!state.refImageBase64) {
+                showToast('Unggah foto referensi terlebih dahulu untuk memakai AI Extractor!', 'error');
+                document.getElementById('refFileInput').click();
+                return;
+            }
+
+            state.activeExtractorType = type;
+            const loadingBox = document.getElementById('extractorLoadingBox');
+            const loadingText = document.getElementById('extractorLoadingText');
+            const resultCard = document.getElementById('extractorResultCard');
+
+            const labelMap = {
+                OUTFIT: { loading: 'Mengekstrak Clean Outfit...', badge: 'CLEAN OUTFIT', applyBtn: 'PAKAI SEBAGAI OUTFIT' },
+                BACKGROUND: { loading: 'Mengekstrak Clean Background...', badge: 'CLEAN BACKGROUND', applyBtn: 'PAKAI SEBAGAI BACKGROUND' },
+                DESIGN: { loading: 'Mengekstrak Clean Design...', badge: 'CLEAN DESIGN', applyBtn: 'PAKAI SEBAGAI DESIGN' }
+            };
+
+            const promptMap = {
+                OUTFIT: 'Extract ONLY the complete outfit/clothing worn by the person in this reference image. Display the isolated clean outfit neatly laid out on a pure neutral studio background without any person, mannequin, or face. Photorealistic, crisp fabric texture.',
+                BACKGROUND: 'Remove the person/foreground subject completely from this reference image and reconstruct a clean, empty background environment (Clean Background) preserving the exact architecture, lighting, perspective, and atmosphere of the original scene. Photorealistic.',
+                DESIGN: 'Extract the graphic design, typography, logo, or visual print pattern visible in this reference image into a clean flat isolated design asset on a solid neutral background. Crisp vector-like clarity.'
+            };
+
+            loadingText.textContent = labelMap[type].loading;
+            loadingBox.classList.remove('hidden');
+            resultCard.classList.add('hidden');
+
+            try {
+                const imgPayload = {
+                    contents: [{
+                        role: 'user',
+                        parts: [
+                            { text: promptMap[type] },
+                            { inlineData: { mimeType: state.refImageMime, data: state.refImageBase64 } }
+                        ]
+                    }],
+                    generationConfig: { responseModalities: ['TEXT', 'IMAGE'] }
+                };
+
+                let extractedImg = null;
+                try {
+                    const r1 = await callGeminiEndpoint('gemini-2.5-flash-image', 'generateContent', imgPayload, 1);
+                    extractedImg = extractBase64FromGeminiResponse(r1);
+                } catch (e1) {
+                    const r2 = await callGeminiEndpoint('gemini-2.0-flash-exp-image-generation', 'generateContent', imgPayload, 1);
+                    extractedImg = extractBase64FromGeminiResponse(r2);
+                }
+
+                if (!extractedImg) throw new Error('Gagal menghasilkan gambar ekstraksi. Pastikan API Key aktif.');
+
+                state.extractedAssetBase64 = extractedImg.data;
+                state.extractedAssetMime = extractedImg.mimeType;
+                state.extractedAssetDataUrl = `data:${extractedImg.mimeType};base64,${extractedImg.data}`;
+
+                document.getElementById('extractorBadgeTitle').textContent = labelMap[type].badge;
+                document.getElementById('btnApplyExtractedLabel').textContent = labelMap[type].applyBtn;
+                document.getElementById('extractedAssetImg').src = state.extractedAssetDataUrl;
+
+                loadingBox.classList.add('hidden');
+                resultCard.classList.remove('hidden');
+                showToast(`${labelMap[type].badge} berhasil diekstrak!`, 'success');
+            } catch (err) {
+                loadingBox.classList.add('hidden');
+                showToast(`Gagal ekstrak ${type}: ${err.message}`, 'error');
+            }
+        }
+
+        function closeExtractorCard() { document.getElementById('extractorResultCard').classList.add('hidden'); }
+
+        async function applyExtractedAssetToWorkflow() {
+            if (!state.extractedAssetDataUrl || !state.activeExtractorType) return;
+
+            if (state.activeExtractorType === 'BACKGROUND') {
+                state.appliedBackgroundBase64 = state.extractedAssetBase64;
+                state.appliedBackgroundMime = state.extractedAssetMime;
+
+                try {
+                    const descPayload = {
+                        contents: [{
+                            role: 'user',
+                            parts: [
+                                { text: 'Describe this clean background environment in 1 concise English phrase for an image generation prompt.' },
+                                { inlineData: { mimeType: state.extractedAssetMime, data: state.extractedAssetBase64 } }
+                            ]
+                        }]
+                    };
+                    const res = await callGeminiEndpoint('gemini-2.5-flash', 'generateContent', descPayload, 1);
+                    const envText = res?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+                    if (envText) document.getElementById('input_environment').value = envText;
+                } catch (e) {}
+
+                state.userEditedPromptManually = false;
+                rebuildLivePrompt();
+                showToast('Clean Background diterapkan ke formula & siap digabung dengan wajah subjek!', 'success');
+            } else if (state.activeExtractorType === 'OUTFIT') {
+                try {
+                    const descPayload = {
+                        contents: [{
+                            role: 'user',
+                            parts: [
+                                { text: 'Describe this outfit/clothing in 1 concise English phrase for an image generation prompt (e.g., wearing a black graphic t-shirt and dark cargo pants).' },
+                                { inlineData: { mimeType: state.extractedAssetMime, data: state.extractedAssetBase64 } }
+                            ]
+                        }]
+                    };
+                    const res = await callGeminiEndpoint('gemini-2.5-flash', 'generateContent', descPayload, 1);
+                    const outfitText = res?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+                    if (outfitText) document.getElementById('input_detail').value = outfitText;
+                } catch (e) {}
+                state.userEditedPromptManually = false;
+                rebuildLivePrompt();
+                showToast('Clean Outfit diterapkan ke kolom Detail!', 'success');
+            } else {
+                state.refImageDataUrl = state.extractedAssetDataUrl;
+                state.refImageBase64 = state.extractedAssetBase64;
+                state.refImageMime = state.extractedAssetMime;
+                document.getElementById('previewImg').src = state.extractedAssetDataUrl;
+                document.getElementById('genInputThumb').src = state.extractedAssetDataUrl;
+                showToast('Clean Design dijadikan referensi aktif!', 'success');
+            }
+        }
+
+        function downloadExtractedAsset() {
+            if (!state.extractedAssetDataUrl) return;
+            const link = document.createElement('a');
+            link.href = state.extractedAssetDataUrl;
+            link.download = `clean-${(state.activeExtractorType || 'asset').toLowerCase()}-${Date.now()}.png`;
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            showToast('Aset berhasil diunduh!', 'success');
+        }
+
+        async function shareOrSaveExtractedAsset() {
+            if (!state.extractedAssetDataUrl) return;
+            try {
+                const res = await fetch(state.extractedAssetDataUrl);
+                const blob = await res.blob();
+                const file = new File([blob], `clean-${(state.activeExtractorType || 'asset').toLowerCase()}.png`, { type: blob.type });
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    await navigator.share({
+                        files: [file],
+                        title: `Clean ${state.activeExtractorType}`,
+                        text: 'Diekstrak dengan AI Image & Selfie Prompt Generator PRO'
+                    });
+                    return;
+                }
+            } catch (e) {}
+            downloadExtractedAsset();
+        }
+
+        // 8. GEMINI API HELPER
+        async function callGeminiEndpoint(modelName, method, payload, maxRetries = 3) {
+            const key = getActiveApiKey();
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:${method}?key=${encodeURIComponent(key)}`;
+
+            let attempt = 0;
+            while (attempt <= maxRetries) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    const data = await response.json();
+                    if (!response.ok) {
+                        throw new Error(data?.error?.message || `HTTP Error ${response.status}`);
+                    }
+                    return data;
+                } catch (err) {
+                    if (attempt === maxRetries) throw err;
+                    const delay = Math.pow(2, attempt) * 1000;
+                    await new Promise(r => setTimeout(r, delay));
+                    attempt++;
+                }
+            }
+        }
+
+        // 9. EKSTRAK 8 FORMULA
+        async function extractFormulaFromPhoto() {
+            if (!state.refImageBase64) {
+                showToast('Unggah foto referensi terlebih dahulu!', 'error');
+                document.getElementById('refFileInput').click();
+                return;
+            }
+
+            const btn = document.getElementById('btnExtract');
+            const spinner = document.getElementById('extractSpinner');
+            const label = document.getElementById('btnExtractLabel');
+
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            label.textContent = 'Menganalisis Foto Referensi...';
+
+            try {
+                const instruction = `Analyze this reference photo in detail and extract its visual elements into a strict JSON object with these 8 keys in English:
+- "subject": main subject description (gender, approximate age, hair, expression)
+- "detail": pose, hand action, outfit/clothing, accessories
+- "environment": exact location, background objects, atmosphere
+- "lighting": lighting source, color temperature, shadow style
+- "camera": lens focal length feel, camera angle, depth of field
+- "style": photography style (e.g., candid iPhone selfie, cinematic portrait, photorealistic)
+- "quality": texture and resolution descriptors
+- "aspectRatio": closest ratio from ["9:16", "1:1", "4:5", "16:9"]
+Return ONLY valid JSON without markdown formatting.`;
+
+                const payload = {
+                    contents: [{
+                        role: 'user',
+                        parts: [
+                            { text: instruction },
+                            { inlineData: { mimeType: state.refImageMime, data: state.refImageBase64 } }
+                        ]
+                    }],
+                    generationConfig: { responseMimeType: 'application/json' }
+                };
+
+                const data = await callGeminiEndpoint('gemini-2.5-flash', 'generateContent', payload, 2);
+                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const cleanedJson = rawText.replace(/```json|```/gi, '').trim();
+                const parsed = JSON.parse(cleanedJson);
+
+                if (parsed.subject) document.getElementById('input_subject').value = parsed.subject;
+                if (parsed.detail) document.getElementById('input_detail').value = parsed.detail;
+                if (parsed.environment) document.getElementById('input_environment').value = parsed.environment;
+                if (parsed.lighting) document.getElementById('input_lighting').value = parsed.lighting;
+                if (parsed.camera) document.getElementById('input_camera').value = parsed.camera;
+                if (parsed.style) document.getElementById('input_style').value = parsed.style;
+                if (parsed.quality) document.getElementById('input_quality').value = parsed.quality;
+
+                if (parsed.aspectRatio && ['9:16', '1:1', '4:5', '16:9'].includes(parsed.aspectRatio)) {
+                    selectAspectRatio(parsed.aspectRatio);
+                }
+
+                state.userEditedPromptManually = false;
+                rebuildLivePrompt();
+                showToast('8 Formula berhasil diekstrak dari foto!', 'success');
+            } catch (err) {
+                showToast(`Gagal ekstrak: ${err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+                label.textContent = '✨ Ekstrak 8 Formula Otomatis dari Foto Referensi';
+            }
+        }
+
+        // 10. SEMPURNAKAN PROMPT
+        async function enhancePromptWithAI() {
+            const currentPrompt = document.getElementById('promptTextarea').value.trim();
+            if (!currentPrompt) { showToast('Isi formula terlebih dahulu.', 'error'); return; }
+
+            const btn = document.getElementById('btnEnhancePrompt');
+            const spinner = document.getElementById('enhanceSpinner');
+            const label = document.getElementById('btnEnhanceLabel');
+
+            btn.disabled = true;
+            spinner.classList.remove('hidden');
+            label.textContent = 'Menyempurnakan...';
+
+            try {
+                const systemPrompt = `Rewrite this image generation prompt into a cohesive, vivid, ultra-realistic English photography prompt. Keep every detail of the subject, pose, environment, lighting, camera, and aspect ratio (${state.aspectRatio}). ${state.refImageBase64 ? `Maintain the reference instruction "${state.refMode}".` : ''} Output ONLY the improved prompt text, no quotes or explanations:\n\n${currentPrompt}`;
+
+                const parts = [{ text: systemPrompt }];
+                if (state.refImageBase64) {
+                    parts.push({ inlineData: { mimeType: state.refImageMime, data: state.refImageBase64 } });
+                }
+
+                const data = await callGeminiEndpoint('gemini-2.5-flash', 'generateContent', {
+                    contents: [{ role: 'user', parts }]
+                }, 2);
+
+                const enhanced = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+                if (enhanced) {
+                    document.getElementById('promptTextarea').value = enhanced;
+                    state.userEditedPromptManually = true;
+                    updateCharCount();
+                    savePromptToHistory(enhanced);
+                    showToast('Prompt disempurnakan oleh AI!', 'success');
+                }
+            } catch (err) {
+                showToast(`Gagal menyempurnakan: ${err.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+                spinner.classList.add('hidden');
+                label.textContent = '🪄 Sempurnakan AI';
+            }
+        }
+
+        // 11. CLIPBOARD & RIWAYAT
+        function copyFinalPrompt() {
+            const textarea = document.getElementById('promptTextarea');
+            const text = textarea.value.trim();
+            if (!text) return;
+
+            textarea.select();
+            textarea.setSelectionRange(0, 99999);
+            try {
+                document.execCommand('copy');
+                const btnLabel = document.getElementById('btnCopyLabel');
+                btnLabel.textContent = '✅ Tersalin!';
+                setTimeout(() => { btnLabel.textContent = '📋 Salin Prompt'; }, 2000);
+                savePromptToHistory(text);
+                showToast('Prompt disalin ke clipboard!', 'success');
+            } catch (e) {
+                showToast('Gagal menyalin otomatis, silakan salin manual.', 'error');
+            }
+        }
+
+        function savePromptToHistory(promptStr) {
+            try {
+                const key = 'ai_prompt_pro_history_v2';
+                let list = JSON.parse(localStorage.getItem(key) || '[]');
+                list = list.filter(item => item.text !== promptStr);
+                list.unshift({
+                    text: promptStr,
+                    mode: state.refMode,
+                    ratio: state.aspectRatio,
+                    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                });
+                if (list.length > 12) list = list.slice(0, 12);
+                localStorage.setItem(key, JSON.stringify(list));
+                renderPromptHistory();
+            } catch (e) {}
+        }
+
+        function renderPromptHistory() {
+            const container = document.getElementById('historyListContainer');
+            try {
+                const list = JSON.parse(localStorage.getItem('ai_prompt_pro_history_v2') || '[]');
+                if (!list.length) {
+                    container.innerHTML = '<p class="text-[11px] text-slate-500 text-center py-3">Belum ada riwayat tersimpan.</p>';
+                    return;
+                }
+                container.innerHTML = list.map((item, idx) => `
+                    <div class="p-2.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 flex items-start justify-between gap-2 transition">
+                        <div class="cursor-pointer flex-1" onclick="loadHistoryPrompt(${idx})">
+                            <div class="flex items-center gap-1.5 mb-1">
+                                <span class="px-1.5 py-0.5 rounded bg-blue-500/20 text-[9px] font-bold text-blue-300">${item.mode}</span>
+                                <span class="px-1.5 py-0.5 rounded bg-white/10 text-[9px] font-bold text-slate-300">${item.ratio}</span>
+                                <span class="text-[9px] text-slate-500">${item.time}</span>
+                            </div>
+                            <p class="text-[11px] text-slate-200 line-clamp-2 leading-snug">${item.text}</p>
+                        </div>
+                        <button type="button" onclick="loadHistoryPrompt(${idx})" class="px-2 py-1 rounded-lg bg-blue-600/30 hover:bg-blue-600 text-[10px] font-bold text-blue-200 hover:text-white shrink-0">Pakai</button>
+                    </div>
+                `).join('');
+            } catch (e) {}
+        }
+
+        function loadHistoryPrompt(index) {
+            try {
+                const list = JSON.parse(localStorage.getItem('ai_prompt_pro_history_v2') || '[]');
+                if (list[index]) {
+                    document.getElementById('promptTextarea').value = list[index].text;
+                    state.userEditedPromptManually = true;
+                    updateCharCount();
+                    showToast('Prompt dari riwayat dimuat.', 'info');
+                }
+            } catch (e) {}
+        }
+
+        function clearPromptHistory() {
+            try {
+                localStorage.removeItem('ai_prompt_pro_history_v2');
+                renderPromptHistory();
+                showToast('Riwayat dibersihkan.', 'info');
+            } catch (e) {}
+        }
+
+        // 12. INISIALISASI
+        window.addEventListener('DOMContentLoaded', () => {
+            renderFormulaCards();
+            updateApiKeyBadge();
+            selectRefMode('Keep Look');
+            setGenerationMode('img2img');
+            setStyleStrength('MEDIUM');
+            selectAspectRatio('9:16');
+            rebuildLivePrompt();
+            renderPromptHistory();
+        });
+    </script>
+</body>
+</html>
